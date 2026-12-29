@@ -197,16 +197,16 @@ function wrap(s, max) {
   return lines;
 }
 
-// One of three cards that sit side by side, each linked to its project.
+// A card linked to its project. Three sit side by side; a wide one takes a full row.
 function projectCard(p, th) {
-  const t = THEMES[th], w = 284, h = 156;
-  const desc = wrap(p.desc, 38).slice(0, 3).map((l, i) => `<text x="22" y="${70 + i * 18}" font-size="12.5" fill="${t.muted}">${esc(l)}</text>`).join("");
+  const t = THEMES[th], w = p.wide ? W : 284, h = p.wide ? 120 : 156, foot = h - 24;
+  const desc = wrap(p.desc, p.wide ? 130 : 38).slice(0, 3).map((l, i) => `<text x="22" y="${(p.wide ? 62 : 70) + i * 18}" font-size="12.5" fill="${t.muted}">${esc(l)}</text>`).join("");
   const tw = p.tag ? textW(p.tag, 10.5) + 16 : 0;
-  const tag = p.tag ? `<rect x="${w - 22 - tw}" y="118" width="${tw}" height="20" rx="10" fill="none" stroke="${t.accent}"/>` +
-    `<text x="${w - 22 - tw / 2}" y="132" font-size="10.5" fill="${t.accent}" text-anchor="middle">${p.tag}</text>` : "";
+  const tag = p.tag ? `<rect x="${w - 22 - tw}" y="${foot - 14}" width="${tw}" height="20" rx="10" fill="none" stroke="${t.accent}"/>` +
+    `<text x="${w - 22 - tw / 2}" y="${foot}" font-size="10.5" fill="${t.accent}" text-anchor="middle">${p.tag}</text>` : "";
   const body = card(t, w, h) + tag +
     `<text x="22" y="36" font-size="16" font-weight="700" fill="${t.fg}">${esc(p.title)}</text>` + desc +
-    `<text x="22" y="132" font-size="11" fill="${t.muted}"><tspan fill="${t.accent}">●</tspan> ${p.language} · ★ ${p.stars} · ${p.commits} commits</text>`;
+    `<text x="22" y="${foot}" font-size="11" fill="${t.muted}"><tspan fill="${t.accent}">●</tspan> ${p.language} · ★ ${p.stars} · ${p.commits} commits</text>`;
   return svg(w, h, body);
 }
 
@@ -272,6 +272,8 @@ async function pullRequests(repo) {
 }
 
 const PROJECTS = [
+  { repo: "MergeDeck", slug: "merge-deck", title: "Merge Deck", tag: "macOS · Windows · Linux", wide: true,
+    desc: "A fast, calm Git client for work that spans more than one repository." },
   { repo: "pocket_chess", slug: "pocket-chess", title: "Pocket Chess",
     desc: "A Flutter chess app with local play, AI opponents, time controls, game history and piece themes." },
   { repo: "dot_curved_bottom_nav", slug: "dot-curved-bottom-nav", title: "dot_curved_bottom_nav", tag: "pub.dev",
