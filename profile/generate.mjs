@@ -1,11 +1,8 @@
-// Draws every image in README.md from live GitHub data, in dark and light:
+// Draws the generated images in README.md from live GitHub data, in dark and light:
 //   title-*     the name in contribution-graph cells
 //   activity-*  the last year of contributions, eaten by a growing snake, with
 //               contributions, longest streak and stars underneath
-//   section-*   the section labels
-//   project-*   one card per project
-//   contrib-*   one card per open-source repo, one dot per pull request
-//   button-*    the link buttons
+//   stars-*     the star count of each smaller project
 //
 //   GITHUB_TOKEN=... node profile/generate.mjs [OUT_DIR]
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -24,7 +21,6 @@ const SANS = `-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lerp = (a, b, f) => "#" + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * f).toString(16).padStart(2, "0")).join("");
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const fmt = (n) => n.toLocaleString("en-US");
 const svg = (w, h, body, css = "", extra = "") =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="${SANS}"${extra}><style>${css}</style>${body}</svg>\n`;
@@ -180,65 +176,6 @@ function activityPanel(weeks, total, stars, th) {
   return svg(W, h, body, s.css, ` role="img" aria-label="Contribution graph with a snake"`);
 }
 
-function sectionLabel(label, th) {
-  const t = THEMES[th], h = 44, tw = textW(label, 15) + 14;
-  return svg(W, h,
-    `<rect x="0" y="17" width="4" height="16" rx="2" fill="${t.accent}"/>` +
-    `<text x="14" y="30" font-size="15" font-weight="600" fill="${t.fg}">${esc(label)}</text>` +
-    `<line x1="${tw + 14}" y1="25" x2="${W}" y2="25" stroke="${t.border}"/>`);
-}
-
-function wrap(s, max) {
-  const lines = [""];
-  for (const word of s.split(" ")) {
-    if ((lines.at(-1) + " " + word).trim().length > max) lines.push(word);
-    else lines[lines.length - 1] = (lines.at(-1) + " " + word).trim();
-  }
-  return lines;
-}
-
-// A card linked to its project. Three sit side by side; a wide one takes a full row.
-function projectCard(p, th) {
-  const t = THEMES[th], w = p.wide ? W : 284, h = p.wide ? 120 : 156, foot = h - 24;
-  const desc = wrap(p.desc, p.wide ? 130 : 38).slice(0, 3).map((l, i) => `<text x="22" y="${(p.wide ? 62 : 70) + i * 18}" font-size="12.5" fill="${t.muted}">${esc(l)}</text>`).join("");
-  const tw = p.tag ? textW(p.tag, 10.5) + 16 : 0;
-  const tag = p.tag ? `<rect x="${w - 22 - tw}" y="${foot - 14}" width="${tw}" height="20" rx="10" fill="none" stroke="${t.accent}"/>` +
-    `<text x="${w - 22 - tw / 2}" y="${foot}" font-size="10.5" fill="${t.accent}" text-anchor="middle">${p.tag}</text>` : "";
-  const body = card(t, w, h) + tag +
-    `<text x="22" y="36" font-size="16" font-weight="700" fill="${t.fg}">${esc(p.title)}</text>` + desc +
-    `<text x="22" y="${foot}" font-size="11" fill="${t.muted}"><tspan fill="${t.accent}">●</tspan> ${p.language} · ★ ${p.stars} · ${p.commits} commits</text>`;
-  return svg(w, h, body);
-}
-
-// An open-source repo I contribute to, with one dot per pull request.
-function contribCard(c, th) {
-  const t = THEMES[th], w = 434, h = 104;
-  const merged = c.prs.filter((p) => p.merged).length, open = c.prs.length - merged;
-  const dots = c.prs.map((p, i) => {
-    const x = w - 22 - (c.prs.length - 1 - i) * 18, y = 70;
-    return p.merged ? `<circle cx="${x}" cy="${y}" r="6" fill="${t.accent}"/>`
-      : `<circle cx="${x}" cy="${y}" r="5.3" fill="none" stroke="${t.accent}" stroke-width="1.4"/>`;
-  }).join("");
-  const parts = [merged && `${merged} merged`, open && `${open} in review`].filter(Boolean).join(" · ");
-  const body = card(t, w, h) +
-    `<text x="22" y="38" font-size="15" font-weight="700" fill="${t.fg}">${esc(c.name)}</text>` +
-    `<text x="22" y="58" font-size="12" fill="${t.muted}">${esc(c.repo)}</text>` +
-    `<text x="22" y="82" font-size="12" fill="${t.muted}">${c.prs.length} pull requests · ${parts}</text>` + dots;
-  return svg(w, h, body);
-}
-
-const ICONS = {
-  Portfolio: (c) => `<circle cx="0" cy="0" r="6.5" fill="none" stroke="${c}" stroke-width="1.4"/><ellipse rx="2.8" ry="6.5" fill="none" stroke="${c}" stroke-width="1.2"/><line x1="-6.5" y1="0" x2="6.5" y2="0" stroke="${c}" stroke-width="1.2"/>`,
-  LinkedIn: (c) => `<rect x="-6.5" y="-6.5" width="13" height="13" rx="3" fill="none" stroke="${c}" stroke-width="1.4"/><text x="0" y="3.6" font-size="9" font-weight="700" fill="${c}" text-anchor="middle">in</text>`,
-  Email: (c) => `<rect x="-7" y="-5" width="14" height="10" rx="2" fill="none" stroke="${c}" stroke-width="1.4"/><path d="M-6 -3.8 L0 0.8 L6 -3.8" fill="none" stroke="${c}" stroke-width="1.3" stroke-linejoin="round"/>`,
-};
-function button(label, th) {
-  const t = THEMES[th], w = 136, h = 40;
-  return svg(w, h, card(t, w, h).replace('rx="12"', 'rx="20"') +
-    `<g transform="translate(30 20)">${ICONS[label](t.accent)}</g>` +
-    `<text x="${46}" y="25" font-size="13" font-weight="600" fill="${t.fg}">${label}</text>`);
-}
-
 // A project's star count, sized to sit in a line of README text.
 function starCount(n, th) {
   const label = `★ ${fmt(n)}`;
@@ -253,7 +190,7 @@ async function gh(path, body) {
     body: body && JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`GitHub ${path}: ${res.status} ${await res.text()}`);
-  return { json: await res.json(), link: res.headers.get("link") ?? "" };
+  return { json: await res.json() };
 }
 
 async function calendar() {
@@ -264,56 +201,23 @@ async function calendar() {
   return json.data.user.contributionsCollection.contributionCalendar;
 }
 
-// One commit per page, so the last page number in the Link header is the count.
-async function commitCount(repo) {
-  const { json, link } = await gh(`/repos/${LOGIN}/${repo}/commits?per_page=1`);
-  const last = link.match(/[?&]page=(\d+)>; rel="last"/);
-  return last ? Number(last[1]) : json.length;
-}
-
-async function pullRequests(repo) {
-  const q = encodeURIComponent(`is:pr author:${LOGIN} repo:${repo}`);
-  const { json } = await gh(`/search/issues?q=${q}&per_page=100&sort=created&order=asc`);
-  return json.items.filter((i) => i.state === "closed" ? i.pull_request.merged_at : true)
-    .map((i) => ({ merged: Boolean(i.pull_request.merged_at) }));
-}
-
 const PROJECTS = [
-  { repo: "MergeDeck", slug: "merge-deck", title: "Merge Deck", tag: "macOS · Windows · Linux", wide: true,
-    desc: "A fast, calm Git client for work that spans more than one repository." },
-  { repo: "pocket_chess", slug: "pocket-chess", title: "Pocket Chess",
-    desc: "A Flutter chess app with local play, AI opponents, time controls, game history and piece themes." },
-  { repo: "dot_curved_bottom_nav", slug: "dot-curved-bottom-nav", title: "dot_curved_bottom_nav", tag: "pub.dev",
-    desc: "An animated bottom navigation bar for Flutter, with custom colours and animation speed." },
-  { repo: "muzammil_hussain", slug: "portfolio", title: "Portfolio",
-    desc: "My personal site, built in Flutter, with animation on every page and a custom pre-loader." },
+  { repo: "pocket_chess", slug: "pocket-chess" },
+  { repo: "dot_curved_bottom_nav", slug: "dot-curved-bottom-nav" },
+  { repo: "muzammil_hussain", slug: "portfolio" },
 ];
-const CONTRIBUTIONS = [
-  { slug: "flutter", name: "Flutter", repo: "flutter/flutter" },
-  { slug: "t3code", name: "T3 Code", repo: "pingdotgg/t3code" },
-];
-const BUTTONS = ["Portfolio", "LinkedIn", "Email"];
-const SECTIONS = [["built", "Things I've built"], ["open-source", "Open source"], ["find-me", "Find me"]];
 
 const cal = await calendar();
 const { json: repos } = await gh(`/users/${LOGIN}/repos?per_page=100&type=owner`);
 const own = repos.filter((r) => !r.fork);
 const stars = own.reduce((n, r) => n + r.stargazers_count, 0);
-for (const p of PROJECTS) {
-  const r = own.find((x) => x.name === p.repo);
-  Object.assign(p, { stars: r?.stargazers_count ?? 0, language: r?.language ?? "Dart", commits: await commitCount(p.repo) });
-}
-for (const c of CONTRIBUTIONS) c.prs = await pullRequests(c.repo);
+for (const p of PROJECTS) p.stars = own.find((r) => r.name === p.repo)?.stargazers_count ?? 0;
 
 mkdirSync(OUT, { recursive: true });
 const weeks = weeksFromCal(cal);
 for (const th of Object.keys(THEMES)) {
   writeFileSync(`${OUT}/title-${th}.svg`, banner(th));
   writeFileSync(`${OUT}/activity-${th}.svg`, activityPanel(weeks, cal.totalContributions, stars, th));
-  SECTIONS.forEach(([slug, label]) => writeFileSync(`${OUT}/section-${slug}-${th}.svg`, sectionLabel(label, th)));
   PROJECTS.forEach((p) => writeFileSync(`${OUT}/stars-${p.slug}-${th}.svg`, starCount(p.stars, th)));
-  PROJECTS.forEach((p) => writeFileSync(`${OUT}/project-${p.slug}-${th}.svg`, projectCard(p, th)));
-  CONTRIBUTIONS.forEach((c) => writeFileSync(`${OUT}/contrib-${c.slug}-${th}.svg`, contribCard(c, th)));
-  BUTTONS.forEach((b) => writeFileSync(`${OUT}/button-${b.toLowerCase()}-${th}.svg`, button(b, th)));
 }
 console.log(`wrote ${OUT}: ${cal.totalContributions} contributions, ${stars} stars`);
