@@ -239,6 +239,13 @@ function button(label, th) {
     `<text x="${46}" y="25" font-size="13" font-weight="600" fill="${t.fg}">${label}</text>`);
 }
 
+// A project's star count, sized to sit in a line of README text.
+function starCount(n, th) {
+  const label = `★ ${fmt(n)}`;
+  return svg(Math.ceil(textW(label, 14)) + 4, 20, `<text x="0" y="15" font-size="14" fill="${THEMES[th].muted}">${label}</text>`,
+    "", ` role="img" aria-label="${fmt(n)} stars"`);
+}
+
 async function gh(path, body) {
   const res = await fetch(`https://api.github.com${path}`, {
     method: body ? "POST" : "GET",
@@ -304,6 +311,7 @@ for (const th of Object.keys(THEMES)) {
   writeFileSync(`${OUT}/title-${th}.svg`, banner(th));
   writeFileSync(`${OUT}/activity-${th}.svg`, activityPanel(weeks, cal.totalContributions, stars, th));
   SECTIONS.forEach(([slug, label]) => writeFileSync(`${OUT}/section-${slug}-${th}.svg`, sectionLabel(label, th)));
+  PROJECTS.forEach((p) => writeFileSync(`${OUT}/stars-${p.slug}-${th}.svg`, starCount(p.stars, th)));
   PROJECTS.forEach((p) => writeFileSync(`${OUT}/project-${p.slug}-${th}.svg`, projectCard(p, th)));
   CONTRIBUTIONS.forEach((c) => writeFileSync(`${OUT}/contrib-${c.slug}-${th}.svg`, contribCard(c, th)));
   BUTTONS.forEach((b) => writeFileSync(`${OUT}/button-${b.toLowerCase()}-${th}.svg`, button(b, th)));
