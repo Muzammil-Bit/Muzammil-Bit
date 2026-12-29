@@ -1,8 +1,7 @@
 // Draws the generated images in README.md from live GitHub data, in dark and light:
 //   title-*     the name in contribution-graph cells
-//   activity-*  the last year of contributions, eaten by a growing snake, with
-//               contributions, longest streak and stars underneath
-//   stars-*     the star count of each smaller project
+//   activity-*  the last year of contributions, eaten by a growing snake
+//   shelf-*     one icon with a label per project
 //
 //   GITHUB_TOKEN=... node profile/generate.mjs [OUT_DIR]
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -150,37 +149,15 @@ function snake(weeks, total, th) {
     `<text x="${mx}" y="${my + 14}" fill="${t.muted}" font-size="12" text-anchor="middle">${activeDays} active days · ${best}-day streak · snake length ${finalLen}</text>` +
     `<text x="${mx}" y="${my + 36}" fill="${t.accent}" font-size="12" font-weight="600" text-anchor="middle">Round two starting…</text></g>`);
 
-  return { body: out.join(""), css: css.join(""), w: L + weeks.length * P + 12, h: T + 7 * P + 30, activeDays, best };
+  return { body: out.join(""), css: css.join(""), w: L + weeks.length * P + 12, h: T + 7 * P + 30 };
 }
 
 const W = 880;
-const card = (t, w, h, x = 0, y = 0) => `<rect x="${x + 0.5}" y="${y + 0.5}" width="${w - 1}" height="${h - 1}" rx="12" fill="${t.bg}" stroke="${t.border}"/>`;
-const textW = (s, size) => s.length * size * 0.56;
 
-// The contribution graph, the snake and the year's numbers in one panel.
-function activityPanel(weeks, total, stars, th) {
-  const t = THEMES[th], s = snake(weeks, total, th);
-  const gx = Math.round((W - s.w) / 2), gy = 46, h = 300;
-  const stats = [[fmt(total), "contributions in the last year"], [`${s.best} days`, "longest streak"], [fmt(stars), "stars across my repos"]];
-  const cw = (W - 48) / stats.length;
-  const statBody = stats.map(([v, l], i) => {
-    const x = 24 + cw * i + cw / 2;
-    return `<text x="${x}" y="${gy + s.h + 52}" font-size="22" font-weight="700" fill="${i === 0 ? t.accent : t.fg}" text-anchor="middle">${v}</text>` +
-      `<text x="${x}" y="${gy + s.h + 74}" font-size="12" fill="${t.muted}" text-anchor="middle">${l}</text>` +
-      (i ? `<line x1="${24 + cw * i}" y1="${gy + s.h + 30}" x2="${24 + cw * i}" y2="${gy + s.h + 80}" stroke="${t.border}"/>` : "");
-  }).join("");
-  const body = card(t, W, h) +
-    `<text x="24" y="32" font-size="14" font-weight="600" fill="${t.fg}">Contribution activity</text>` +
-    `<g transform="translate(${gx} ${gy})">${s.body}</g>` +
-    `<line x1="24" y1="${gy + s.h + 12}" x2="${W - 24}" y2="${gy + s.h + 12}" stroke="${t.border}"/>` + statBody;
-  return svg(W, h, body, s.css, ` role="img" aria-label="Contribution graph with a snake"`);
-}
-
-// A project's star count, sized to sit in a line of README text.
-function starCount(n, th) {
-  const label = `★ ${fmt(n)}`;
-  return svg(Math.ceil(textW(label, 14)) + 4, 20, `<text x="0" y="15" font-size="14" fill="${THEMES[th].muted}">${label}</text>`,
-    "", ` role="img" aria-label="${fmt(n)} stars"`);
+// The contribution graph with the snake, centred.
+function activityPanel(weeks, total, th) {
+  const s = snake(weeks, total, th);
+  return svg(W, s.h, `<g transform="translate(${Math.round((W - s.w) / 2)} 0)">${s.body}</g>`, s.css, ` role="img" aria-label="Contribution graph with a snake"`);
 }
 
 const image = (file, type) => `data:image/${type};base64,${readFileSync(new URL(`icons/${file}`, import.meta.url)).toString("base64")}`;
@@ -223,24 +200,13 @@ async function calendar() {
   return json.data.user.contributionsCollection.contributionCalendar;
 }
 
-const PROJECTS = [
-  { repo: "pocket_chess", slug: "pocket-chess" },
-  { repo: "dot_curved_bottom_nav", slug: "dot-curved-bottom-nav" },
-  { repo: "muzammil_hussain", slug: "portfolio" },
-];
-
 const cal = await calendar();
-const { json: repos } = await gh(`/users/${LOGIN}/repos?per_page=100&type=owner`);
-const own = repos.filter((r) => !r.fork);
-const stars = own.reduce((n, r) => n + r.stargazers_count, 0);
-for (const p of PROJECTS) p.stars = own.find((r) => r.name === p.repo)?.stargazers_count ?? 0;
 
 mkdirSync(OUT, { recursive: true });
 const weeks = weeksFromCal(cal);
 for (const th of Object.keys(THEMES)) {
   writeFileSync(`${OUT}/title-${th}.svg`, banner(th));
-  writeFileSync(`${OUT}/activity-${th}.svg`, activityPanel(weeks, cal.totalContributions, stars, th));
+  writeFileSync(`${OUT}/activity-${th}.svg`, activityPanel(weeks, cal.totalContributions, th));
   SHELF.forEach((p) => writeFileSync(`${OUT}/shelf-${p.slug}-${th}.svg`, shelfIcon(p, th)));
-  PROJECTS.forEach((p) => writeFileSync(`${OUT}/stars-${p.slug}-${th}.svg`, starCount(p.stars, th)));
 }
-console.log(`wrote ${OUT}: ${cal.totalContributions} contributions, ${stars} stars`);
+console.log(`wrote ${OUT}: ${cal.totalContributions} contributions`);
