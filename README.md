@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Muzammil-Bit/MergeDeck"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Muzammil-Bit/Muzammil-Bit/output/project-merge-deck-dark.svg"><img alt="Merge Deck: a fast, calm Git client for work that spans more than one repository" src="https://raw.githubusercontent.com/Muzammil-Bit/Muzammil-Bit/output/project-merge-deck-light.svg" width="100%"></picture></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Muzammil-Bit/pocket_chess"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Muzammil-Bit/Muzammil-Bit/output/project-pocket-chess-dark.svg"><img alt="Pocket Chess: a Flutter chess app with local play, AI opponents and time controls" src="https://raw.githubusercontent.com/Muzammil-Bit/Muzammil-Bit/output/project-pocket-chess-light.svg" width="32%"></picture></a>
   <a href="https://pub.dev/packages/dot_curved_bottom_nav"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Muzammil-Bit/Muzammil-Bit/output/project-dot-curved-bottom-nav-dark.svg"><img alt="dot_curved_bottom_nav: an animated bottom navigation bar for Flutter" src="https://raw.githubusercontent.com/Muzammil-Bit/Muzammil-Bit/output/project-dot-curved-bottom-nav-light.svg" width="32%"></picture></a>
   <a href="https://heymuzammil.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Muzammil-Bit/Muzammil-Bit/output/project-portfolio-dark.svg"><img alt="Portfolio: my personal site, built in Flutter" src="https://raw.githubusercontent.com/Muzammil-Bit/Muzammil-Bit/output/project-portfolio-light.svg" width="32%"></picture></a>
