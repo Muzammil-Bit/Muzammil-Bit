@@ -5,7 +5,7 @@
 //   stars-*     the star count of each smaller project
 //
 //   GITHUB_TOKEN=... node profile/generate.mjs [OUT_DIR]
-import { writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
 const LOGIN = "Muzammil-Bit";
 const NAME = "Muzammil Hussain";
@@ -183,6 +183,28 @@ function starCount(n, th) {
     "", ` role="img" aria-label="${fmt(n)} stars"`);
 }
 
+const image = (file, type) => `data:image/${type};base64,${readFileSync(new URL(`icons/${file}`, import.meta.url)).toString("base64")}`;
+
+// Each icon fills a 72px square with its top left corner at 33,6.
+const SHELF = [
+  { slug: "merge-deck", name: "Merge Deck", kind: "Desktop app",
+    icon: `<image href="${image("merge-deck.png", "png")}" x="29" y="2" width="80" height="80"/>` },
+  { slug: "pocket-chess", name: "Pocket Chess", kind: "Mobile app",
+    icon: `<clipPath id="i"><rect x="33" y="6" width="72" height="72" rx="17"/></clipPath><image href="${image("pocket-chess.png", "png")}" x="33" y="6" width="72" height="72" clip-path="url(#i)"/>` },
+  { slug: "dot-curved-nav", name: "Dot Curved Nav", kind: "Flutter package",
+    icon: `<rect x="33" y="6" width="72" height="72" rx="17" fill="#e4e1ea"/><path d="M41 39 q0-6 6-6 h8 c6 0 7 10 14 10 s8-10 14-10 h8 q6 0 6 6 v14 q0 6-6 6 h-44 q-6 0-6-6z" fill="#1b2747"/><circle cx="69" cy="32" r="4.5" fill="#fbb83c"/>` },
+  { slug: "portfolio", name: "Portfolio", kind: "Website",
+    icon: `<clipPath id="i"><circle cx="69" cy="42" r="36"/></clipPath><image href="${image("portfolio.jpg", "jpeg")}" x="33" y="6" width="72" height="72" clip-path="url(#i)"/>` },
+];
+
+// One project on the shelf. 138px wide so two still fit side by side on a phone.
+function shelfIcon(p, th) {
+  const t = THEMES[th];
+  return svg(138, 136, p.icon +
+    `<text x="69" y="102" font-size="14.5" font-weight="600" fill="${t.fg}" text-anchor="middle">${p.name}</text>` +
+    `<text x="69" y="122" font-size="13" fill="${t.muted}" text-anchor="middle">${p.kind}</text>`);
+}
+
 async function gh(path, body) {
   const res = await fetch(`https://api.github.com${path}`, {
     method: body ? "POST" : "GET",
@@ -218,6 +240,7 @@ const weeks = weeksFromCal(cal);
 for (const th of Object.keys(THEMES)) {
   writeFileSync(`${OUT}/title-${th}.svg`, banner(th));
   writeFileSync(`${OUT}/activity-${th}.svg`, activityPanel(weeks, cal.totalContributions, stars, th));
+  SHELF.forEach((p) => writeFileSync(`${OUT}/shelf-${p.slug}-${th}.svg`, shelfIcon(p, th)));
   PROJECTS.forEach((p) => writeFileSync(`${OUT}/stars-${p.slug}-${th}.svg`, starCount(p.stars, th)));
 }
 console.log(`wrote ${OUT}: ${cal.totalContributions} contributions, ${stars} stars`);
